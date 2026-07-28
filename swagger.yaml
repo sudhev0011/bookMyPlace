@@ -1,0 +1,61 @@
+openapi: 3.0.0
+info:
+  title: Event Booking Platform API
+  version: 1.0.0
+  description: RESTful API for Event Booking Platform built with Clean Architecture.
+paths:
+  /api/auth/register:
+    post:
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                email: { type: string }
+                password: { type: string }
+      responses:
+        201:
+          description: User registered successfully
+
+  /api/auth/login:
+    post:
+      summary: Login user & set HTTP-only cookie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        200:
+          description: Logged in successfully
+
+  /api/services:
+    get:
+      summary: Search and filter services
+      parameters:
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: categoryId
+          schema: { type: string }
+        - in: query
+          name: district
+          schema: { type: string }
+        - in: query
+          name: minPrice
+          schema: { type: number }
+        - in: query
+          name: maxPrice
+          schema: { type: number }
+      responses:
+        200:
+          description: List of filtered services

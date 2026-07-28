@@ -1,0 +1,49 @@
+import { Router } from 'express';
+import { ApplicationContainer } from '../../infrastructure/Di/container.js';
+import { validateRequest } from '../middlewares/ValidationMiddleware.js';
+import { LoginSchema, RegisterSchema } from '../validators/auth.validator.js';
+import { CreateCategorySchema } from '../validators/category.validator.js';
+import { CreateServiceSchema, FilterServiceSchema } from '../validators/service.validator.js';
+import { CreateBookingSchema } from '../validators/booking.validator.js';
+
+
+export function createRouter(container: ApplicationContainer): Router {
+  const { authController, categoryController, serviceController, bookingController, authMiddleware } = container;
+  const router = Router();
+
+  // Auth Routes
+  router.post('/auth/register', validateRequest(RegisterSchema), authController.register);
+  router.post('/auth/login', validateRequest(LoginSchema), authController.login);
+  router.post('/auth/logout', authController.logout);
+  router.get('/auth/me', authMiddleware.authenticate, authController.getMe);
+
+  // Category Routes
+  router.get('/categories', categoryController.getAll);
+  router.post(
+    '/categories',
+    authMiddleware.authenticate,
+    authMiddleware.requireRole('admin'),
+    validateRequest(CreateCategorySchema),
+    categoryController.create
+  );
+
+  // Service Routes
+  router.get('/services', validateRequest(FilterServiceSchema), serviceController.searchAndFilter);
+  router.get('/services/:id', serviceController.getById);
+  router.post(
+    '/services',
+    authMiddleware.authenticate,
+    authMiddleware.requireRole('admin'),
+    validateRequest(CreateServiceSchema),
+    serviceController.create
+  );
+  router.put('/services/:id', authMiddleware.authenticate, authMiddleware.requireRole('admin'), serviceController.update);
+  router.delete('/services/:id', authMiddleware.authenticate, authMiddleware.requireRole('admin'), serviceController.delete);
+
+  // Booking Routes
+  router.post('/bookings', authMiddleware.authenticate, validateRequest(CreateBookingSchema), bookingController.create);
+  router.get('/bookings/my-bookings', authMiddleware.authenticate, bookingController.getMyBookings);
+  router.get('/bookings/admin-bookings', authMiddleware.authenticate, authMiddleware.requireRole('admin'), bookingController.getAdminBookings);
+
+  return router;
+}
