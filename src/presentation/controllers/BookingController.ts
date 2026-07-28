@@ -7,6 +7,11 @@ export class BookingController {
 
   public create = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     try {
+      if (req.user!.role === 'admin') {
+        res.status(403).json({ message: 'Administrators are not allowed to book services.' });
+        return;
+      }
+
       const userId = req.user!.userId;
       const { serviceId, startDate, endDate } = req.body;
 

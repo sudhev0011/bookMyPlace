@@ -4,16 +4,29 @@ import { BookingModel, IBookingDocument } from "../database/schemas/BookingSchem
 import { ServiceModel } from "../database/schemas/ServiceSchema.js";
 
 export class MongoBookingRepository implements IBookingRepository {
-  private mapToEntity(doc: IBookingDocument): IBooking {
+  private mapToEntity(doc: any): IBooking {
     return {
       id: doc._id.toString(),
-      userId: doc.user.toString(),
-      serviceId: doc.service.toString(),
+      userId: doc.user && doc.user._id ? doc.user._id.toString() : doc.user.toString(),
+      serviceId: doc.service && doc.service._id ? doc.service._id.toString() : doc.service.toString(),
       startDate: doc.startDate,
       endDate: doc.endDate,
       totalDays: doc.totalDays,
       totalPrice: doc.totalPrice,
       status: doc.status,
+      createdAt: doc.createdAt,
+      service: doc.service && doc.service.title ? {
+        id: doc.service._id.toString(),
+        title: doc.service.title,
+        pricePerDay: doc.service.pricePerDay,
+        location: doc.service.location,
+        contactDetails: doc.service.contactDetails,
+      } : undefined,
+      user: doc.user && doc.user.name ? {
+        id: doc.user._id.toString(),
+        name: doc.user.name,
+        email: doc.user.email,
+      } : undefined,
     };
   }
 
@@ -32,7 +45,7 @@ export class MongoBookingRepository implements IBookingRepository {
   }
 
   async findUserBookings(userId: string): Promise<IBooking[]> {
-    const docs = await BookingModel.find({ user: userId }).sort({ createdAt: -1 });
+    const docs = await BookingModel.find({ user: userId }).populate('service').sort({ createdAt: -1 });
     return docs.map((doc) => this.mapToEntity(doc));
   }
 
@@ -50,7 +63,10 @@ export class MongoBookingRepository implements IBookingRepository {
     const adminServices = await ServiceModel.find({ createdBy: adminId }).distinct('_id');
 
     // 2. Find all bookings corresponding to those service IDs
-    const docs = await BookingModel.find({ service: { $in: adminServices } }).sort({ createdAt: -1 });
+    const docs = await BookingModel.find({ service: { $in: adminServices } })
+      .populate('service')
+      .populate('user')
+      .sort({ createdAt: -1 });
 
     return docs.map((doc) => this.mapToEntity(doc));
   }

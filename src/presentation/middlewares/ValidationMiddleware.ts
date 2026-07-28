@@ -11,9 +11,25 @@ export const validateRequest = (schema: ZodSchema) => {
         params: req.params,
       })) as Record<string, any>;
 
-      if (parsed.body) req.body = parsed.body;
-      if (parsed.query) req.query = parsed.query;
-      if (parsed.params) req.params = parsed.params;
+      if (parsed.body) {
+        req.body = parsed.body;
+      }
+      if (parsed.query) {
+        Object.defineProperty(req, 'query', {
+          value: parsed.query,
+          writable: true,
+          configurable: true,
+          enumerable: true,
+        });
+      }
+      if (parsed.params) {
+        Object.defineProperty(req, 'params', {
+          value: parsed.params,
+          writable: true,
+          configurable: true,
+          enumerable: true,
+        });
+      }
 
       next();
     } catch (error) {

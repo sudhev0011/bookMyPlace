@@ -10,4 +10,6 @@ export interface IBooking {
   totalPrice: number;
   status: BookingStatus;
   createdAt?: Date;
+  service?: any;
+  user?: any;
 }
