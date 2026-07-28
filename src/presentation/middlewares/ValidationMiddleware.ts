@@ -1,6 +1,7 @@
-// src/presentation/middlewares/ValidationMiddleware.ts
 import { Request, Response, NextFunction } from 'express';
 import { ZodError, ZodSchema } from 'zod';
+import ResponseHandler from '../../utils/ResponseHandler.js';
+import HTTP_STATUS from '../../utils/httpStatusCodes.js';
 
 export const validateRequest = (schema: ZodSchema) => {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -35,14 +36,16 @@ export const validateRequest = (schema: ZodSchema) => {
     } catch (error) {
       if (error instanceof ZodError) {
         const formattedErrors = error.issues.map((err) => ({
-          field: err.path.slice(1).join('.'), // Removes 'body', 'query', or 'params' prefix
+          field: err.path.slice(1).join('.'), 
           message: err.message,
         }));
 
-        res.status(400).json({
-          message: 'Validation failed',
-          errors: formattedErrors,
-        });
+        ResponseHandler.error(
+          res, 
+          'Validation failed', 
+          HTTP_STATUS.BAD_REQUEST, 
+          formattedErrors
+        );
         return;
       }
       next(error);

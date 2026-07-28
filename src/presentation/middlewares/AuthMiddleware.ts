@@ -1,5 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import { ITokenProvider } from '../../domain/providers/ITokenProvider.js';
+import ResponseHandler from '../../utils/ResponseHandler.js';
+import HTTP_STATUS from '../../utils/httpStatusCodes.js';
+import { AUTH_ERROR_MESSAGES } from '../../utils/messages.js';
 
 
 export interface AuthenticatedRequest extends Request {
@@ -17,14 +20,14 @@ export class AuthMiddleware {
     const token = req.cookies?.token;
 
     if (!token) {
-      res.status(401).json({ message: 'Authentication token missing or invalid' });
+      ResponseHandler.error(res, 'Authentication token missing or invalid', HTTP_STATUS.UNAUTHORIZED);
       return;
     }
 
     const payload = this.tokenProvider.verifyToken(token);
 
     if (!payload) {
-      res.status(401).json({ message: 'Invalid or expired token' });
+      ResponseHandler.error(res, 'Invalid or expired token', HTTP_STATUS.UNAUTHORIZED);
       return;
     }
 
@@ -35,7 +38,7 @@ export class AuthMiddleware {
   public requireRole = (role: 'admin' | 'user') => {
     return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
       if (!req.user || req.user.role !== role) {
-        res.status(403).json({ message: 'Forbidden: Insufficient permissions' });
+        ResponseHandler.error(res, AUTH_ERROR_MESSAGES.UNAUTHORIZED, HTTP_STATUS.FORBIDDEN);
         return;
       }
       next();

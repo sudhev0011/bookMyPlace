@@ -41,7 +41,7 @@ export function createRouter(container: ApplicationContainer): Router {
   router.delete('/services/:id', authMiddleware.authenticate, authMiddleware.requireRole('admin'), serviceController.delete);
 
   // Booking Routes
-  router.post('/bookings', authMiddleware.authenticate, validateRequest(CreateBookingSchema), bookingController.create);
+  router.post('/bookings', authMiddleware.authenticate, authMiddleware.requireRole('user'), validateRequest(CreateBookingSchema), bookingController.create);
   router.get('/bookings/my-bookings', authMiddleware.authenticate, bookingController.getMyBookings);
   router.get('/bookings/admin-bookings', authMiddleware.authenticate, authMiddleware.requireRole('admin'), bookingController.getAdminBookings);
 

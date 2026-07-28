@@ -1,9 +1,9 @@
-// src/services/BookingService.ts
 import { IBooking } from "../domain/entities/Booking.js";
 import { IBookingRepository } from "../domain/repositories/IBookingRepository.js";
 import { IServiceRepository } from "../domain/repositories/IServiceRepository.js";
 import { IUserRepository } from "../domain/repositories/IUserRepository.js";
 import { IEmailProvider } from "../domain/providers/IEmailProvider.js";
+import { logger } from "../di/shared.di.js";
 
 export class BookingService {
   constructor(
@@ -21,18 +21,15 @@ export class BookingService {
   }): Promise<IBooking> {
     const { userId, serviceId, startDate, endDate } = params;
 
-    // 1. Validate date order
     if (startDate >= endDate) {
       throw new Error('End date must be after start date');
     }
 
-    // 2. Check if Service exists
     const service = await this.serviceRepository.findById(serviceId);
     if (!service) {
       throw new Error('Service not found');
     }
 
-    // 3. Ensure requested dates fall within service availability window
     const isWithinAvailability = service.availability.some(
       (window) => startDate >= window.from && endDate <= window.to
     );
@@ -41,7 +38,6 @@ export class BookingService {
       throw new Error('Service is not available during the requested date range');
     }
 
-    // 4. Check for overlapping existing bookings
     const overlappingBookings = await this.bookingRepository.findOverlappingBookings(
       serviceId,
       startDate,
@@ -52,12 +48,17 @@ export class BookingService {
       throw new Error('Service is already booked for the selected dates');
     }
 
-    // 5. Calculate duration & total price
+    if (service.version !== undefined) {
+      const success = await this.serviceRepository.compareAndIncrementVersion(service.id!, service.version);
+      if (!success) {
+        throw new Error('Service is currently being booked by another customer. Please try again.');
+      }
+    }
+
     const diffTime = Math.abs(endDate.getTime() - startDate.getTime());
     const totalDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
     const totalPrice = totalDays * service.pricePerDay;
 
-    // 6. Save booking
     const newBooking = await this.bookingRepository.create({
       userId,
       serviceId,
@@ -70,7 +71,7 @@ export class BookingService {
 
     if (this.userRepository && this.emailProvider) {
       this.sendConfirmationEmail(userId, service.title, totalDays, totalPrice).catch((err) =>
-        console.error('Email dispatch failed:', err)
+        logger.error('Email dispatch failed:', err)
       );
     }
 

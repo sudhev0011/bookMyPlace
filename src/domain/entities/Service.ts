@@ -25,4 +25,5 @@ export interface IService {
   availability: IAvailability[];
   contactDetails: IContactDetails;
   createdBy: string;
+  version?: number;
 }

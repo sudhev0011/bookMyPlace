@@ -7,12 +7,18 @@ paths:
   /api/auth/register:
     post:
       summary: Register a new user
+      tags:
+        - Authentication
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
+              required:
+                - name
+                - email
+                - password
               properties:
                 name: { type: string }
                 email: { type: string }
@@ -20,26 +26,88 @@ paths:
       responses:
         201:
           description: User registered successfully
+        400:
+          description: Validation error or user already exists
 
   /api/auth/login:
     post:
       summary: Login user & set HTTP-only cookie
+      tags:
+        - Authentication
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
+              required:
+                - email
+                - password
               properties:
                 email: { type: string }
                 password: { type: string }
       responses:
         200:
           description: Logged in successfully
+        400:
+          description: Invalid email or password
+
+  /api/auth/logout:
+    post:
+      summary: Clear session cookie and logout
+      tags:
+        - Authentication
+      responses:
+        200:
+          description: Logged out successfully
+
+  /api/auth/me:
+    get:
+      summary: Fetch current authenticated user profile
+      tags:
+        - Authentication
+      responses:
+        200:
+          description: Profile details returned
+        401:
+          description: Authentication token missing or invalid
+
+  /api/categories:
+    get:
+      summary: Get all active categories
+      tags:
+        - Categories
+      responses:
+        200:
+          description: List of categories
+    post:
+      summary: Create a new category (Admin only)
+      tags:
+        - Categories
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name: { type: string }
+                description: { type: string }
+      responses:
+        201:
+          description: Category created successfully
+        400:
+          description: Validation error
+        403:
+          description: Forbidden - admin role required
 
   /api/services:
     get:
       summary: Search and filter services
+      tags:
+        - Services
       parameters:
         - in: query
           name: search
@@ -56,6 +124,199 @@ paths:
         - in: query
           name: maxPrice
           schema: { type: number }
+        - in: query
+          name: startDate
+          schema: { type: string, format: date }
+        - in: query
+          name: endDate
+          schema: { type: string, format: date }
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10 }
       responses:
         200:
           description: List of filtered services
+    post:
+      summary: Create a new service (Admin only)
+      tags:
+        - Services
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - categoryId
+                - pricePerDay
+                - description
+                - location
+                - availability
+                - contactDetails
+              properties:
+                title: { type: string }
+                categoryId: { type: string }
+                pricePerDay: { type: number }
+                description: { type: string }
+                location:
+                  type: object
+                  required: [address, district, municipality, pincode]
+                  properties:
+                    address: { type: string }
+                    district: { type: string }
+                    municipality: { type: string }
+                    pincode: { type: string }
+                availability:
+                  type: array
+                  items:
+                    type: object
+                    required: [from, to]
+                    properties:
+                      from: { type: string, format: date-time }
+                      to: { type: string, format: date-time }
+                contactDetails:
+                  type: object
+                  required: [phone, email]
+                  properties:
+                    phone: { type: string }
+                    email: { type: string }
+      responses:
+        201:
+          description: Service published successfully
+        400:
+          description: Validation error
+        403:
+          description: Forbidden - admin role required
+
+  /api/services/{id}:
+    get:
+      summary: Get service details by ID
+      tags:
+        - Services
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: Service details
+        404:
+          description: Service not found
+    put:
+      summary: Update service details (Admin only)
+      tags:
+        - Services
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                categoryId: { type: string }
+                pricePerDay: { type: number }
+                description: { type: string }
+                location:
+                  type: object
+                  properties:
+                    address: { type: string }
+                    district: { type: string }
+                    municipality: { type: string }
+                    pincode: { type: string }
+                availability:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      from: { type: string, format: date-time }
+                      to: { type: string, format: date-time }
+                contactDetails:
+                  type: object
+                  properties:
+                    phone: { type: string }
+                    email: { type: string }
+      responses:
+        200:
+          description: Service updated successfully
+        400:
+          description: Validation error
+        403:
+          description: Forbidden - admin role required
+        404:
+          description: Service not found
+    delete:
+      summary: Delete service listing (Admin only)
+      tags:
+        - Services
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: Service deleted successfully
+        403:
+          description: Forbidden - admin role required
+        404:
+          description: Service not found
+
+  /api/bookings:
+    post:
+      summary: Create a booking reservation (Customer/User only)
+      tags:
+        - Bookings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - serviceId
+                - startDate
+                - endDate
+              properties:
+                serviceId: { type: string }
+                startDate: { type: string, format: date-time }
+                endDate: { type: string, format: date-time }
+      responses:
+        201:
+          description: Booking confirmed successfully
+        400:
+          description: Overlapping bookings, dates out of bounds, or validation error
+        403:
+          description: Forbidden - administrators are not allowed to book services
+
+  /api/bookings/my-bookings:
+    get:
+      summary: Get bookings history for the current client (Customer/User only)
+      tags:
+        - Bookings
+      responses:
+        200:
+          description: List of customer bookings
+        401:
+          description: Unauthorized
+
+  /api/bookings/admin-bookings:
+    get:
+      summary: Get all bookings of services created by the current admin (Admin only)
+      tags:
+        - Bookings
+      responses:
+        200:
+          description: List of vendor service reservations
+        403:
+          description: Forbidden

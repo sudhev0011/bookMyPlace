@@ -15,6 +15,7 @@ export class MongoServiceRepository implements IServiceRepository {
       availability: doc.availability,
       contactDetails: doc.contactDetails,
       createdBy: doc.createdBy.toString(),
+      version: (doc as any).__v,
     };
   }
 
@@ -92,5 +93,13 @@ export class MongoServiceRepository implements IServiceRepository {
   async delete(id: string): Promise<boolean> {
     const result = await ServiceModel.findByIdAndDelete(id);
     return !!result;
+  }
+
+  async compareAndIncrementVersion(id: string, version: number): Promise<boolean> {
+    const res = await ServiceModel.updateOne(
+      { _id: id, __v: version },
+      { $inc: { __v: 1 } }
+    );
+    return res.modifiedCount > 0;
   }
 }

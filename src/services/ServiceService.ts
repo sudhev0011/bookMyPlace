@@ -20,13 +20,11 @@ export class ServiceService {
   ) {}
 
   async createService(dto: ICreateServiceDTO): Promise<IService> {
-    // 1. Verify that the requested category exists and is active
     const category = await this.categoryRepository.findById(dto.categoryId);
     if (!category || !category.isActive) {
       throw new Error('Invalid or inactive category');
     }
 
-    // 2. Validate availability date ranges
     for (const range of dto.availability) {
       if (range.from >= range.to) {
         throw new Error('Availability "from" date must be before "to" date');
@@ -61,7 +59,6 @@ export class ServiceService {
       throw new Error('Service not found');
     }
 
-    // Ensure the updating admin is the creator/owner (or general admin rule)
     if (existing.createdBy !== adminId) {
       throw new Error('Unauthorized to update this service');
     }

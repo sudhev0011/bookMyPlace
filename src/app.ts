@@ -8,6 +8,7 @@ import path from 'path';
 import { createContainer } from './infrastructure/Di/container.js';
 import { createRouter } from './presentation/routes/index.js';
 import { errorHandler } from './presentation/middlewares/ErrorHandler.js';
+import { logger } from './di/shared.di.js';
 
 
 export function createApp(): Application {
@@ -25,10 +26,10 @@ export function createApp(): Application {
 
   // 2. Swagger Documentation
   try {
-    const swaggerDocument = YAML.load(path.join(__dirname, '../swagger.yaml'));
+    const swaggerDocument = YAML.load(path.join(process.cwd(), 'swagger.yaml'));
     app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
   } catch (err) {
-    console.warn('Swagger YAML file not found or invalid, skipping /api-docs route.');
+    logger.warn('Swagger YAML file not found or invalid, skipping /api-docs route.');
   }
 
   // 3. Initialize Container & Mount Routes
@@ -38,5 +39,6 @@ export function createApp(): Application {
   // 4. Global Error Handler (must be registered last)
   app.use(errorHandler);
 
+  // Trigger tsx reload
   return app;
 }

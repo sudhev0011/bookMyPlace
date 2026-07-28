@@ -1,17 +1,16 @@
-import { Response } from 'express';
+import { NextFunction, Response } from 'express';
 import { AuthenticatedRequest } from '../middlewares/AuthMiddleware.js';
 import { BookingService } from '../../services/BookingService.js';
+import ResponseHandler from '../../utils/ResponseHandler.js';
+import HTTP_STATUS from '../../utils/httpStatusCodes.js';
+import { BOOKING_SUCCESS_MESSAGES } from '../../utils/messages.js';
+import { AppError } from '../../utils/AppError.js';
 
 export class BookingController {
   constructor(private bookingService: BookingService) {}
 
-  public create = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  public create = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (req.user!.role === 'admin') {
-        res.status(403).json({ message: 'Administrators are not allowed to book services.' });
-        return;
-      }
-
       const userId = req.user!.userId;
       const { serviceId, startDate, endDate } = req.body;
 
@@ -22,29 +21,47 @@ export class BookingController {
         endDate: new Date(endDate),
       });
 
-      res.status(201).json(booking);
-    } catch (error: any) {
-      res.status(400).json({ message: error.message });
+      ResponseHandler.success(
+        res, 
+        BOOKING_SUCCESS_MESSAGES.BOOKING_CONFIRMED, 
+        HTTP_STATUS.CREATED, 
+        booking
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Booking failed.';
+      next(new AppError(message, HTTP_STATUS.BAD_REQUEST));
     }
   };
 
-  public getMyBookings = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  public getMyBookings = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
       const userId = req.user!.userId;
       const bookings = await this.bookingService.getUserBookings(userId);
-      res.json(bookings);
-    } catch (error: any) {
-      res.status(500).json({ message: error.message });
+      ResponseHandler.success(
+        res, 
+        BOOKING_SUCCESS_MESSAGES.BOOKINGS_FETCHED, 
+        HTTP_STATUS.OK, 
+        bookings
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to fetch bookings.';
+      next(new AppError(message, HTTP_STATUS.INTERNAL_SERVER_ERROR));
     }
   };
 
-  public getAdminBookings = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  public getAdminBookings = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
       const adminId = req.user!.userId;
       const bookings = await this.bookingService.getAdminBookings(adminId);
-      res.json(bookings);
-    } catch (error: any) {
-      res.status(500).json({ message: error.message });
+      ResponseHandler.success(
+        res, 
+        BOOKING_SUCCESS_MESSAGES.BOOKINGS_FETCHED, 
+        HTTP_STATUS.OK, 
+        bookings
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to fetch admin bookings.';
+      next(new AppError(message, HTTP_STATUS.INTERNAL_SERVER_ERROR));
     }
   };
 }

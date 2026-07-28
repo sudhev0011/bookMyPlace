@@ -18,4 +18,5 @@ export interface IServiceRepository {
   find(filter: IServiceFilterQuery): Promise<{ services: IService[]; total: number }>;
   update(id: string, service: Partial<IService>): Promise<IService | null>;
   delete(id: string): Promise<boolean>;
+  compareAndIncrementVersion(id: string, version: number): Promise<boolean>;
 }

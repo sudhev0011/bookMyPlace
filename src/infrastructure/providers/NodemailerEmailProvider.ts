@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { IEmailOptions, IEmailProvider } from '../../domain/providers/IEmailProvider.js';
+import { logger } from '../../di/shared.di.js';
 
 export class NodemailerEmailProvider implements IEmailProvider {
   private transporter;
@@ -24,7 +25,7 @@ export class NodemailerEmailProvider implements IEmailProvider {
         html: options.html,
       });
     } catch (error) {
-      console.error('Failed to send email:', error);
+      logger.error('Failed to send email:', error);
       // Non-blocking: Do not crash booking creation if email sending fails
     }
   }

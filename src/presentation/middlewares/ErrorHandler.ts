@@ -1,4 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
+import ResponseHandler from '../../utils/ResponseHandler.js';
+import HTTP_STATUS from '../../utils/httpStatusCodes.js';
+import { logger } from '../../di/shared.di.js';
+import { AppError } from '../../utils/AppError.js';
 
 export const errorHandler = (
   err: Error,
@@ -6,13 +10,17 @@ export const errorHandler = (
   res: Response,
   _next: NextFunction
 ): void => {
-  console.error('[Error Log]:', err.stack || err.message);
+  logger.error(err.message, err.stack);
 
-  const statusCode = (err as any).statusCode || 500;
-  const message = err.message || 'Internal Server Error';
+  let statusCode: number = HTTP_STATUS.INTERNAL_SERVER_ERROR;
+  let message = 'Internal Server Error';
 
-  res.status(statusCode).json({
-    status: 'error',
-    message,
-  });
+  if (err instanceof AppError) {
+    statusCode = err.statusCode;
+    message = err.message;
+  } else if (err instanceof Error) {
+    message = err.message;
+  }
+
+  ResponseHandler.error(res, message, statusCode, err);
 };
