@@ -1,6 +1,6 @@
 import nodemailer from 'nodemailer';
 import { IEmailOptions, IEmailProvider } from '../../domain/providers/IEmailProvider.js';
-import { logger } from '../../di/shared.di.js';
+import { logger } from '../Di/shared.di.js';
 
 export class NodemailerEmailProvider implements IEmailProvider {
   private transporter;

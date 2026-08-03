@@ -1,9 +1,11 @@
 export interface ITokenPayload {
   userId: string;
-  role: 'user' | 'admin';
+  role: "user" | "admin";
 }
 
 export interface ITokenProvider {
-  generateToken(payload: ITokenPayload): string;
-  verifyToken(token: string): ITokenPayload | null;
+  generateAccessToken(payload: ITokenPayload): string;
+  generateRefreshToken(payload: ITokenPayload): string;
+  verifyAccessToken(token: string): ITokenPayload | null;
+  verifyRefreshToken(token: string): ITokenPayload | null;
 }

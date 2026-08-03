@@ -1,5 +1,9 @@
 import { NextFunction, Request, Response } from 'express';
-import { AuthService } from '../../services/AuthService.js';
+import { RegisterUserUseCase } from '../../application/usecase/auth/register.usecase.js';
+import { LoginUseCase } from '../../application/usecase/auth/login.usecase.js';
+import { LogoutUseCase } from '../../application/usecase/auth/logout.usecase.js';
+import { RefreshTokenUseCase } from '../../application/usecase/auth/refresh-token.usecase.js';
+import { IUserRepository } from '../../domain/repositories/IUserRepository.js';
 import ResponseHandler from '../../utils/ResponseHandler.js';
 import HTTP_STATUS from '../../utils/httpStatusCodes.js';
 import { AUTH_SUCCESS_MESSAGES, PROFILE_SUCCESS_MESSAGES } from '../../utils/messages.js';
@@ -13,13 +17,20 @@ const COOKIE_OPTIONS = {
 };
 
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(
+    private registerUseCase: RegisterUserUseCase,
+    private loginUseCase: LoginUseCase,
+    private logoutUseCase: LogoutUseCase,
+    private refreshTokenUseCase: RefreshTokenUseCase,
+    private userRepository: IUserRepository
+  ) {}
 
   public register = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { user, token } = await this.authService.registerUser(req.body);
+      const { user, tokens } = await this.registerUseCase.execute(req.body);
       
-      res.cookie('token', token, COOKIE_OPTIONS);
+      res.cookie('token', tokens.accessToken, COOKIE_OPTIONS);
+      res.cookie('refreshToken', tokens.refreshToken, COOKIE_OPTIONS);
       ResponseHandler.success(
         res, 
         AUTH_SUCCESS_MESSAGES.USER_CREATED, 
@@ -35,9 +46,10 @@ export class AuthController {
   public login = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { email, password } = req.body;
-      const { user, token } = await this.authService.login(email, password);
+      const { user, tokens } = await this.loginUseCase.execute({ email, password });
 
-      res.cookie('token', token, COOKIE_OPTIONS);
+      res.cookie('token', tokens.accessToken, COOKIE_OPTIONS);
+      res.cookie('refreshToken', tokens.refreshToken, COOKIE_OPTIONS);
       ResponseHandler.success(
         res, 
         AUTH_SUCCESS_MESSAGES.LOGIN_SUCCESSFUL, 
@@ -50,9 +62,18 @@ export class AuthController {
     }
   };
 
-  public logout = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public logout = async (req: any, res: Response, next: NextFunction): Promise<void> => {
     try {
+      const userId = req.user?.userId;
+      if (userId) {
+        await this.logoutUseCase.execute({ userId });
+      }
       res.clearCookie('token', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+      });
+      res.clearCookie('refreshToken', {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
@@ -60,21 +81,58 @@ export class AuthController {
       ResponseHandler.success(res, AUTH_SUCCESS_MESSAGES.LOGOUT_SUCCESSFUL, HTTP_STATUS.OK);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Logout failed.';
-      next(new AppError(message, HTTP_STATUS.INTERNAL_SERVER_ERROR));
+      next(new AppError(message, HTTP_STATUS.BAD_REQUEST));
+    }
+  };
+
+  public refresh = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const refreshToken = req.cookies?.refreshToken;
+      if (!refreshToken) {
+        throw new AppError('Refresh token missing.', HTTP_STATUS.UNAUTHORIZED);
+      }
+
+      const tokens = await this.refreshTokenUseCase.execute({ refreshToken });
+
+      res.cookie('token', tokens.accessToken, COOKIE_OPTIONS);
+      res.cookie('refreshToken', tokens.refreshToken, COOKIE_OPTIONS);
+
+      ResponseHandler.success(res, 'Tokens refreshed successfully.', HTTP_STATUS.OK);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Token refresh failed.';
+      next(new AppError(message, HTTP_STATUS.UNAUTHORIZED));
     }
   };
 
   public getMe = async (req: any, res: Response, next: NextFunction): Promise<void> => {
     try {
+      const userId = req.user?.userId;
+      if (!userId) {
+        throw new AppError('Unauthorized', HTTP_STATUS.UNAUTHORIZED);
+      }
+      const user = await this.userRepository.findById(userId);
+      if (!user) {
+        throw new AppError('User not found', HTTP_STATUS.NOT_FOUND);
+      }
+      
       ResponseHandler.success(
         res, 
         PROFILE_SUCCESS_MESSAGES.PROFILE_FETCHED, 
         HTTP_STATUS.OK, 
-        { user: req.user }
+        { 
+          user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            isBlocked: user.isBlocked
+          } 
+        }
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to fetch user profile.';
-      next(new AppError(message, HTTP_STATUS.INTERNAL_SERVER_ERROR));
+      const status = error instanceof AppError ? error.statusCode : HTTP_STATUS.INTERNAL_SERVER_ERROR;
+      next(new AppError(message, status));
     }
   };
 }

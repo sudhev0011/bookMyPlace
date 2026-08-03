@@ -1,11 +1,10 @@
 import dotenv from "dotenv";
 dotenv.config();
-import { connectDB } from "./config/db.js";
-import { logger } from "./di/shared.di.js";
+import { connectDB } from "./infrastructure/persistence/mongodb/config/db.js";
 import { createApp } from "./app.js";
+import { logger } from "./infrastructure/Di/shared.di.js";
 
 const app = createApp();
-
 
 const PORT = Number(process.env.PORT) || 5000;
 

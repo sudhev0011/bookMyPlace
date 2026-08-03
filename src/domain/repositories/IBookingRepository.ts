@@ -1,9 +1,13 @@
-import { IBooking } from "../entities/Booking.js";
+import { Booking } from "../entities/Booking.js";
+import { IBaseRepository } from "./IBaseRepository.js";
 
-export interface IBookingRepository {
-  create(booking: Omit<IBooking, 'id'>): Promise<IBooking>;
-  findById(id: string): Promise<IBooking | null>;
-  findUserBookings(userId: string): Promise<IBooking[]>;
-  findOverlappingBookings(serviceId: string, startDate: Date, endDate: Date): Promise<IBooking[]>;
-  findAdminServiceBookings(adminId:string):Promise<IBooking[]>
+export interface IBookingRepository extends IBaseRepository<Booking> {
+  findByUserId(userId: string): Promise<Booking[]>;
+  findByAdminId(adminId: string): Promise<Booking[]>;
+  findByServiceId(serviceId: string): Promise<Booking[]>;
+  findOverlapping(
+    serviceId: string,
+    fromDate: Date,
+    toDate: Date
+  ): Promise<Booking[]>;
 }

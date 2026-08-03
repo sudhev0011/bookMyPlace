@@ -1,4 +1,3 @@
-// src/app.ts
 import express, { Application } from 'express';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
@@ -8,7 +7,7 @@ import path from 'path';
 import { createContainer } from './infrastructure/Di/container.js';
 import { createRouter } from './presentation/routes/index.js';
 import { errorHandler } from './presentation/middlewares/ErrorHandler.js';
-import { logger } from './di/shared.di.js';
+import { logger } from './infrastructure/Di/shared.di.js';
 
 
 export function createApp(): Application {
@@ -36,9 +35,24 @@ export function createApp(): Application {
   const container = createContainer();
   app.use('/api', createRouter(container));
 
-  // 4. Global Error Handler (must be registered last)
+  // 4. Serve Frontend Static Files in Production
+  const publicPath = path.join(process.cwd(), 'public');
+  app.use(express.static(publicPath));
+  
+  // Any route that doesn't start with /api or /api-docs falls back to index.html
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/api-docs')) {
+      return next();
+    }
+    res.sendFile(path.join(publicPath, 'index.html'), (err) => {
+      if (err) {
+        next();
+      }
+    });
+  });
+
+  // 5. Global Error Handler
   app.use(errorHandler);
 
-  // Trigger tsx reload
   return app;
 }

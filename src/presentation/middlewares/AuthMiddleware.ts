@@ -24,7 +24,7 @@ export class AuthMiddleware {
       return;
     }
 
-    const payload = this.tokenProvider.verifyToken(token);
+    const payload = this.tokenProvider.verifyAccessToken(token);
 
     if (!payload) {
       ResponseHandler.error(res, 'Invalid or expired token', HTTP_STATUS.UNAUTHORIZED);

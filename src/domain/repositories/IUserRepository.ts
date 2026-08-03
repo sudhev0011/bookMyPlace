@@ -1,8 +1,6 @@
-import { IUser } from "../entities/User.js";
+import { User } from "../entities/User.js";
+import { IBaseRepository } from "./IBaseRepository.js";
 
-export interface IUserRepository {
-  create(user: Omit<IUser, 'id' | 'createdAt' | 'updatedAt'>): Promise<IUser>;
-  findById(id: string): Promise<IUser | null>;
-  findByEmail(email: string): Promise<IUser | null>;
-  update(id: string, user: Partial<IUser>): Promise<IUser | null>;
+export interface IUserRepository extends IBaseRepository<User> {
+  findByEmail(email: string): Promise<User | null>;
 }

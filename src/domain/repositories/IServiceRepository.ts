@@ -1,22 +1,23 @@
-import { IService } from "../entities/Service.js";
+import { Service } from "../entities/Service.js";
+import { IBaseRepository } from "./IBaseRepository.js";
+import { PaginatedResult, Pagination } from "./shared/pagination.js";
 
-export interface IServiceFilterQuery {
-  search?: string;
+export interface ServiceFilters {
   categoryId?: string;
-  district?: string;
+  adminId?: string;
+  city?: string;
   minPrice?: number;
   maxPrice?: number;
-  startDate?: Date;
-  endDate?: Date;
-  page?: number;
-  limit?: number;
+  keyword?: string;
+  availableOn?: Date;
 }
 
-export interface IServiceRepository {
-  create(service: Omit<IService, 'id'>): Promise<IService>;
-  findById(id: string): Promise<IService | null>;
-  find(filter: IServiceFilterQuery): Promise<{ services: IService[]; total: number }>;
-  update(id: string, service: Partial<IService>): Promise<IService | null>;
-  delete(id: string): Promise<boolean>;
-  compareAndIncrementVersion(id: string, version: number): Promise<boolean>;
+export type ServiceSortBy = "pricePerDay" | "createdAt";
+
+export interface IServiceRepository extends IBaseRepository<Service> {
+  findWithFilters(
+    filters: ServiceFilters,
+    pagination: Pagination & { sortBy?: ServiceSortBy },
+  ): Promise<PaginatedResult<Service>>;
+  findByAdminId(adminId: string): Promise<Service[]>;
 }

@@ -1,5 +1,5 @@
 import pino, { Logger } from "pino";
-import { ILogger } from "../contracts/logger/logger.interface.js";
+import { ILogger } from "../domain/providers/ILogger.js";
 
 export class PinoLogger implements ILogger {
   private readonly logger: Logger;
